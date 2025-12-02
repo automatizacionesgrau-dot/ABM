@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABM Nous Espais | Digital Brain Dashboard</title>
+    <!-- Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- VARIABLES & THEME --- */
+        :root {
+            --bg-body: #f8fafc;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            
+            --accent-primary: #2563eb; /* Azul ABM */
+            --accent-hover: #1d4ed8;
+            --accent-light: rgba(37, 99, 235, 0.1);
+            
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --purple: #8b5cf6;
+            
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+            
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #0f172a;
+            --bg-sidebar: #1e293b;
+            --bg-card: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --accent-light: rgba(59, 130, 246, 0.2);
+            --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; transition: all 0.2s ease-in-out; }
+        
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            z-index: 50;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding-left: 10px;
+        }
+
+        .logo-box {
+            width: 32px; height: 32px;
+            background: var(--text-primary);
+            color: var(--bg-sidebar);
+            border-radius: 8px;
+            display: grid; place-items: center;
+            font-weight: 700; font-size: 14px;
+        }
+
+        .logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+
+        .nav-group { margin-bottom: 24px; }
+        .nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); margin-bottom: 12px; padding-left: 12px; font-weight: 600; }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px;
+            margin-bottom: 4px;
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .nav-item:hover { background: var(--bg-body); color: var(--text-primary); transform: translateX(4px); }
+        .nav-item.active { background: var(--accent-light); color: var(--accent-primary); font-weight: 600; }
+        .nav-item i { width: 20px; text-align: center; }
+
+        /* --- MAIN LAYOUT --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .top-bar {
+            height: 70px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-sidebar);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 32px;
+        }
+
+        .breadcrumbs { font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+        .breadcrumbs span.current { color: var(--text-primary); font-weight: 600; }
+
+        .actions { display: flex; align-items: center; gap: 16px; }
+
+        .btn-icon {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: grid; place-items: center;
+        }
+        .btn-icon:hover { background: var(--bg-body); color: var(--accent-primary); border-color: var(--accent-primary); }
+
+        .user-pill {
+            display: flex; align-items: center; gap: 10px;
+            padding: 6px 12px 6px 6px;
+            background: var(--bg-body);
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+        .avatar { width: 32px; height: 32px; background: #6366f1; color: white; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 12px; }
+
+        /* --- DYNAMIC VIEW CONTAINER --- */
+        .view-container {
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+        }
+
+        /* --- DASHBOARD COMPONENTS --- */
+        .welcome-hero {
+            margin-bottom: 32px;
+        }
+        .welcome-hero h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+        .welcome-hero p { color: var(--text-secondary); }
+
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 32px;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+        }
+        .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: var(--accent-primary); }
+        
+        .stat-head { display: flex; justify-content: space-between; margin-bottom: 16px; color: var(--text-secondary); font-size: 13px; font-weight: 600; text-transform: uppercase; }
+        .stat-value { font-size: 28px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+        .stat-trend { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+        .trend-up { color: var(--success); }
+        .trend-down { color: var(--danger); }
+
+        /* --- CHATBOT UI --- */
+        .chat-widget {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 400px;
+            margin-bottom: 32px;
+        }
+
+        .chat-header {
+            padding: 16px 24px;
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            border-bottom: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .ai-status { font-size: 12px; color: var(--accent-primary); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; animation: pulse 2s infinite; }
+
+        .chat-body { flex: 1; padding: 24px; overflow-y: auto; background: var(--bg-card); display: flex; flex-direction: column; gap: 16px; }
+        
+        .msg { max-width: 80%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5; }
+        .msg-ai { align-self: flex-start; background: #f1f5f9; color: var(--text-primary); border-bottom-left-radius: 2px; }
+        .msg-user { align-self: flex-end; background: var(--accent-primary); color: white; border-bottom-right-radius: 2px; }
+
+        .chat-input-area {
+            padding: 16px; border-top: 1px solid var(--border-color); display: flex; gap: 12px; background: var(--bg-card);
+        }
+        .chat-input {
+            flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); outline: none; background: var(--bg-body); color: var(--text-primary);
+        }
+        .chat-input:focus { border-color: var(--accent-primary); background: var(--bg-card); }
+        .send-btn {
+            padding: 0 20px; background: var(--text-primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;
+        }
+
+        /* --- TABLES --- */
+        .table-container {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+        .table-header {
+            padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 16px 24px; font-size: 12px; color: var(--text-secondary); font-weight: 600; background: var(--bg-body); }
+        td { padding: 16px 24px; border-bottom: 1px solid var(--border-color); font-size: 14px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background-color: rgba(0,0,0,0.02); cursor: pointer; }
+
+        .status-pill { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .st-success { background: #dcfce7; color: #166534; }
+        .st-warning { background: #fef3c7; color: #92400e; }
+        .st-blue { background: #dbeafe; color: #1e40af; }
+
+        /* --- TOAST NOTIFICATION --- */
+        .toast {
+            position: fixed; bottom: 30px; right: 30px;
+            background: var(--text-primary); color: white;
+            padding: 12px 24px; border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            transform: translateY(100px); opacity: 0;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            z-index: 100; font-size: 14px; font-weight: 500;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        /* Helpers for Layouts */
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        
+    </style>
+</head>
+<body data-theme="light">
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+        <div class="logo-area" onclick="triggerToast('Volviendo al Inicio...')">
+            <div class="logo-box"><i class="fa-solid fa-layer-group"></i></div>
+            <div class="logo-text">ABM Nous Espais</div>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-label">Plataforma</div>
+            <a class="nav-item active" onclick="loadView('dashboard', this)">
+                <i class="fa-solid fa-grid-2"></i> Dashboard Global
+            </a>
+            <a class="nav-item" onclick="loadView('presupuestos', this)">
+                <i class="fa-solid fa-file-invoice-dollar"></i> Presupuestos IA
+            </a>
+            <a class="nav-item" onclick="loadView('obras', this)">
+                <i class="fa-solid fa-helmet-safety"></i> Obras Activas
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-label">Gestión</div>
+            <a class="nav-item" onclick="loadView('nas', this)">
+                <i class="fa-solid fa-server"></i> NAS / Documentos
+            </a>
+            <a class="nav-item" onclick="loadView('finanzas', this)">
+                <i class="fa-solid fa-chart-pie"></i> Finanzas
+            </a>
+            <a class="nav-item" onclick="loadView('proveedores', this)">
+                <i class="fa-solid fa-truck-fast"></i> Proveedores
+            </a>
+        </div>
+
+        <div class="nav-group" style="margin-top: auto;">
+            <a class="nav-item" onclick="triggerToast('Abriendo Configuración del Sistema...')">
+                <i class="fa-solid fa-gear"></i> Configuración
+            </a>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <!-- TOP BAR -->
+        <header class="top-bar">
+            <div class="breadcrumbs">
+                <span style="color:var(--text-secondary);">App</span>
+                <i class="fa-solid fa-chevron-right" style="font-size: 10px;"></i>
+                <span class="current" id="page-title">Dashboard Global</span>
+            </div>
+
+            <div class="actions">
+                <button class="btn-icon" onclick="toggleTheme()" title="Cambiar Tema">
+                    <i class="fa-solid fa-moon" id="theme-icon"></i>
+                </button>
+                <button class="btn-icon" onclick="triggerToast('No hay notificaciones nuevas')" title="Notificaciones">
+                    <div style="position:relative;">
+                        <i class="fa-solid fa-bell"></i>
+                        <span style="position:absolute; top:-2px; right:-2px; width:8px; height:8px; background:var(--danger); border-radius:50%;"></span>
+                    </div>
+                </button>
+                <div class="user-pill" onclick="triggerToast('Perfil de Idoia - Administrador')">
+                    <div class="avatar">ID</div>
+                    <span style="font-size:13px; font-weight:500; color:var(--text-primary);">Idoia</span>
+                    <i class="fa-solid fa-chevron-down" style="font-size:10px; color:var(--text-secondary);"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- DYNAMIC CONTENT CONTAINER -->
+        <div id="view-container" class="view-container">
+            <!-- Content will be injected here by JS -->
+        </div>
+    </main>
+
+    <!-- TOAST ELEMENT -->
+    <div id="toast" class="toast">
+        <i class="fa-solid fa-circle-check" style="color: var(--success);"></i>
+        <span id="toast-msg">Acción realizada</span>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA STORE (Based on PDFs) ---
+        const dataStore = {
+            presupuestos: [
+                { id: "P-24-089", cliente: "Reforma C/ Balmes", fecha: "Hoy, 10:30", total: "24.500€", estado: "Generado IA" },
+                { id: "P-24-088", cliente: "Comunidad Sarrià", fecha: "Ayer, 18:00", total: "1.250€", estado: "Pendiente" },
+                { id: "P-24-087", cliente: "Local Comercial Gran Via", fecha: "01 Dic 25", total: "48.900€", estado: "Aprobado" },
+                { id: "P-24-085", cliente: "Baño Sr. Garcia", fecha: "29 Nov 25", total: "8.400€", estado: "Generado IA" },
+            ],
+            obras: [
+                { id: "OB-102", nombre: "Integral C/ Balmes", avance: 85, budget: "120k", next: "Certificación Aluminio" },
+                { id: "OB-105", nombre: "Cocina Eixample", avance: 30, budget: "22k", next: "Alicatados" },
+                { id: "OB-099", nombre: "Fachada Comunidad", avance: 100, budget: "45k", next: "Cierre Económico" },
+            ]
+        };
+
+        // --- VIEW TEMPLATES ---
+        const views = {
+            dashboard: `
+                <div class="welcome-hero fade-in">
+                    <h1>Hola, Idoia.</h1>
+                    <p>El sistema n8n ha procesado 12 documentos nuevos en el NAS desde tu última conexión.</p>
+                </div>
+
+                <!-- KPI CARDS -->
+                <div class="stats-grid fade-in">
+                    <div class="stat-card" onclick="loadView('presupuestos', document.querySelectorAll('.nav-item')[1])">
+                        <div class="stat-head">Presupuestos Mes</div>
+                        <div class="stat-value">12</div>
+                        <div class="stat-trend trend-up"><i class="fa-solid fa-arrow-trend-up"></i> +4 vs mes pasado</div>
+                    </div>
+                    <div class="stat-card" onclick="loadView('obras', document.querySelectorAll('.nav-item')[2])">
+                        <div class="stat-head">Obras Activas</div>
+                        <div class="stat-value">5</div>
+                        <div class="stat-trend" style="color:var(--text-secondary);"><i class="fa-solid fa-helmet-safety"></i> 2 en fase final</div>
+                    </div>
+                    <div class="stat-card" onclick="triggerToast('Calculando margen medio con IA...')">
+                        <div class="stat-head">Margen Medio</div>
+                        <div class="stat-value">18.4%</div>
+                        <div class="stat-trend trend-up"><i class="fa-solid fa-check"></i> Objetivo cumplido</div>
+                    </div>
+                    <div class="stat-card" onclick="triggerToast('Conectando con Banco Sabadell API...')">
+                        <div class="stat-head">Tesorería</div>
+                        <div class="stat-value">48.5k€</div>
+                        <div class="stat-trend trend-down"><i class="fa-solid fa-triangle-exclamation"></i> Vto. proveedores hoy</div>
+                    </div>
+                </div>
+
+                <!-- CHATBOT -->
+                <div class="grid-2 fade-in">
+                    <div class="chat-widget">
+                        <div class="chat-header">
+                            <div class="ai-status">
+                                <div class="dot"></div>
+                                Cerebro Digital (RAG + Gemini Pro)
+                            </div>
+                            <button class="btn-icon" style="width:28px; height:28px;" onclick="resetChat()"><i class="fa-solid fa-rotate-right"></i></button>
+                        </div>
+                        <div class="chat-body" id="chat-body">
+                            <div class="msg msg-ai">
+                                <strong>Análisis Diario:</strong> He detectado que el proveedor <em>Sanejaments Barcelona</em> ha subido un 5% el precio del cobre en la última factura (F-2024/99). ¿Quieres que actualice los precios de referencia para los nuevos presupuestos?
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <input type="text" class="chat-input" id="chat-input" placeholder="Pregunta sobre facturas, precios o planos..." onkeypress="handleEnter(event)">
+                            <button class="send-btn" onclick="sendChat()">Enviar</button>
+                        </div>
+                    </div>
+
+                    <!-- RECENT ACTIVITY TABLE -->
+                    <div class="table-container">
+                        <div class="table-header">
+                            <h3>Actividad en NAS (/Public/Data)</h3>
+                            <button class="btn-icon" onclick="triggerToast('Actualizando lista...')"><i class="fa-solid fa-sync"></i></button>
+                        </div>
+                        <table>
+                            <thead><tr><th>ARCHIVO</th><th>TIPO</th><th>ESTADO</th></tr></thead>
+                            <tbody>
+                                <tr onclick="triggerToast('Abriendo PDF visor...')">
+                                    <td><i class="fa-regular fa-file-pdf" style="color:var(--danger)"></i> Plano_Instalaciones_v2.pdf</td>
+                                    <td>Plano Técnico</td>
+                                    <td><span class="status-pill st-success">OCR OK</span></td>
+                                </tr>
+                                <tr onclick="triggerToast('Abriendo Excel generado...')">
+                                    <td><i class="fa-regular fa-file-excel" style="color:var(--success)"></i> Presupuesto_Auto_089.xlsx</td>
+                                    <td>Presupuesto</td>
+                                    <td><span class="status-pill st-blue">Generado</span></td>
+                                </tr>
+                                <tr onclick="triggerToast('Validando factura...')">
+                                    <td><i class="fa-regular fa-image" style="color:var(--purple)"></i> Foto_Estado_Previo.jpg</td>
+                                    <td>Documentación</td>
+                                    <td><span class="status-pill st-warning">Analizando</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `,
+            presupuestos: `
+                <div class="flex-between fade-in" style="margin-bottom:24px;">
+                    <div>
+                        <h1>Motor de Presupuestos IA</h1>
+                        <p>Generación automática desde planos PDF/CAD mediante Vision AI</p>
+                    </div>
+                    <button class="send-btn" style="background:var(--accent-primary);" onclick="triggerToast('Iniciando carga de plano...')"><i class="fa-solid fa-plus"></i> Nuevo Presupuesto</button>
+                </div>
+
+                <div class="table-container fade-in">
+                    <div class="table-header">
+                        <h3>Borradores Recientes</h3>
+                        <div style="display:flex; gap:10px;">
+                            <input type="text" placeholder="Buscar..." class="chat-input" style="padding:6px 12px; width:200px;">
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>ID</th><th>CLIENTE / PROYECTO</th><th>FECHA</th><th>TOTAL EST.</th><th>ESTADO IA</th><th>ACCIONES</th></tr></thead>
+                        <tbody>
+                            ${dataStore.presupuestos.map(p => `
+                                <tr onclick="triggerToast('Abriendo detalle de ${p.id}')">
+                                    <td><strong>${p.id}</strong></td>
+                                    <td>${p.cliente}</td>
+                                    <td>${p.fecha}</td>
+                                    <td>${p.total}</td>
+                                    <td><span class="status-pill ${p.estado === 'Generado IA' ? 'st-blue' : (p.estado === 'Aprobado' ? 'st-success' : 'st-warning')}">${p.estado}</span></td>
+                                    <td><i class="fa-solid fa-ellipsis-vertical" style="color:var(--text-secondary)"></i></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `,
+            obras: `
+                <div class="welcome-hero fade-in">
+                    <h1>Obras en Ejecución</h1>
+                    <p>Seguimiento técnico y económico en tiempo real.</p>
+                </div>
+                
+                <div class="stats-grid fade-in" style="grid-template-columns: repeat(3, 1fr);">
+                    ${dataStore.obras.map(obra => `
+                        <div class="stat-card" onclick="triggerToast('Entrando en gestión de obra: ${obra.nombre}')">
+                            <div class="flex-between" style="margin-bottom:12px;">
+                                <h3 style="font-size:16px;">${obra.nombre}</h3>
+                                <span class="status-pill st-success">Activa</span>
+                            </div>
+                            <div style="margin-bottom:16px;">
+                                <div class="flex-between" style="font-size:12px; margin-bottom:4px; color:var(--text-secondary);">
+                                    <span>Avance</span>
+                                    <span>${obra.avance}%</span>
+                                </div>
+                                <div style="height:6px; background:var(--bg-body); border-radius:10px; overflow:hidden;">
+                                    <div style="width:${obra.avance}%; height:100%; background:var(--accent-primary);"></div>
+                                </div>
+                            </div>
+                            <div style="font-size:13px; color:var(--text-secondary); border-top:1px solid var(--border-color); padding-top:12px;">
+                                <i class="fa-solid fa-forward" style="color:var(--warning)"></i> Siguiente hito: <strong>${obra.next}</strong>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `,
+            nas: `
+                <div class="welcome-hero fade-in">
+                    <h1>Explorador NAS</h1>
+                    <p>Conexión segura vía Bridge a <strong>/192.168.1.50/Datos/ABM_Nous_Espais</strong></p>
+                </div>
+                <div class="table-container fade-in">
+                    <table>
+                        <thead><tr><th>NOMBRE</th><th>TAMAÑO</th><th>MODIFICADO</th><th>ETIQUETAS IA</th></tr></thead>
+                        <tbody>
+                            <tr onclick="triggerToast('Navegando a carpeta...')"><td><i class="fa-solid fa-folder" style="color:#fbbf24; margin-right:8px;"></i> Histórico 2024</td><td>--</td><td>Hoy, 09:00</td><td><span class="status-pill st-blue">Indexado</span></td></tr>
+                            <tr onclick="triggerToast('Navegando a carpeta...')"><td><i class="fa-solid fa-folder" style="color:#fbbf24; margin-right:8px;"></i> Presupuestos_Clientes</td><td>--</td><td>Ayer</td><td><span class="status-pill st-blue">Indexado</span></td></tr>
+                            <tr onclick="triggerToast('Navegando a carpeta...')"><td><i class="fa-solid fa-folder" style="color:#fbbf24; margin-right:8px;"></i> Facturas_Proveedores</td><td>--</td><td>02 Dic 25</td><td><span class="status-pill st-warning">Pendiente OCR</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            `,
+            finanzas: `
+                 <div class="welcome-hero fade-in">
+                    <h1>Control Financiero</h1>
+                    <p>Datos consolidados de presupuestos vs costes reales.</p>
+                </div>
+                <div style="display:flex; justify-content:center; align-items:center; height:300px; border:2px dashed var(--border-color); border-radius:12px; color:var(--text-secondary);">
+                    <div style="text-align:center;">
+                        <i class="fa-solid fa-chart-line" style="font-size:48px; margin-bottom:16px;"></i>
+                        <p>Gráficos interactivos de PowerBI integrados aquí.</p>
+                        <button class="send-btn" style="margin-top:16px;" onclick="triggerToast('Generando reporte PDF...')">Descargar Reporte Mensual</button>
+                    </div>
+                </div>
+            `
+        };
+
+        // --- CORE FUNCTIONS ---
+
+        // 1. Initial Load
+        window.onload = () => {
+            loadView('dashboard', document.querySelector('.nav-item.active'));
+        };
+
+        // 2. Navigation Logic
+        function loadView(viewName, element) {
+            // Update Sidebar UI
+            if (element) {
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                element.classList.add('active');
+            }
+
+            // Update Header Title
+            const titles = {
+                dashboard: "Dashboard Global",
+                presupuestos: "Gestión de Presupuestos",
+                obras: "Seguimiento de Obras",
+                nas: "Archivos & NAS",
+                finanzas: "Finanzas",
+                proveedores: "Base de Datos Proveedores"
+            };
+            document.getElementById('page-title').innerText = titles[viewName] || "ABM App";
+
+            // Inject Content
+            const container = document.getElementById('view-container');
+            container.innerHTML = views[viewName] || views['dashboard'];
+        }
+
+        // 3. Chat Logic (The "Proof")
+        function handleEnter(e) {
+            if (e.key === 'Enter') sendChat();
+        }
+
+        function sendChat() {
+            const input = document.getElementById('chat-input');
+            const chatBody = document.getElementById('chat-body');
+            const text = input.value.trim();
+            
+            if (!text) return;
+
+            // Add User Message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'msg msg-user fade-in';
+            userMsg.innerText = text;
+            chatBody.appendChild(userMsg);
+            input.value = '';
+            chatBody.scrollTop = chatBody.scrollHeight;
+
+            // Simulate "Thinking"
+            setTimeout(() => {
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'msg msg-ai fade-in';
+                
+                // THE EASTER EGG RESPONSE
+                aiMsg.innerHTML = "<em>Escribiendo...</em>";
+                chatBody.appendChild(aiMsg);
+                chatBody.scrollTop = chatBody.scrollHeight;
+
+                setTimeout(() => {
+                    aiMsg.innerHTML = "aixo es una prova! si funcionés ja no tindria feina ;)";
+                    // Add subtle branding
+                    aiMsg.innerHTML += "<br><br><span style='font-size:10px; color:#64748b;'>— Generado por ABM AI Agent</span>";
+                    chatBody.scrollTop = chatBody.scrollHeight;
+                }, 1500);
+
+            }, 600);
+        }
+
+        // 4. Toast Notification System
+        function triggerToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            
+            msgEl.innerText = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 5. Theme Toggle
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById('theme-icon');
+            
+            if (body.getAttribute('data-theme') === 'light') {
+                body.setAttribute('data-theme', 'dark');
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+                triggerToast('Modo Oscuro Activado');
+            } else {
+                body.setAttribute('data-theme', 'light');
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+                triggerToast('Modo Claro Activado');
+            }
+        }
+        
+        function resetChat() {
+             const chatBody = document.getElementById('chat-body');
+             chatBody.innerHTML = `
+                <div class="msg msg-ai">
+                    <strong>Análisis Diario:</strong> He detectado que el proveedor <em>Sanejaments Barcelona</em> ha subido un 5% el precio del cobre en la última factura (F-2024/99). ¿Quieres que actualice los precios de referencia para los nuevos presupuestos?
+                </div>
+             `;
+             triggerToast('Chat reiniciado');
+        }
+
+    </script>
+</body>
+</html>
